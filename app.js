@@ -5,6 +5,7 @@ import {
   MIN_QTY,
   removeItem,
   setQuantity,
+  summarize,
 } from './cart.js';
 
 const productList = document.querySelector('#products');
@@ -124,7 +125,8 @@ async function loadProducts() {
       });
 
       cartList.replaceChildren(...cartRows);
-      summary.textContent = '';
+      const totals = summarize(state.cart, originalProducts);
+      summary.textContent = `소계 ${totals.subtotal.toLocaleString('ko-KR')}원 · 배송비 ${totals.shipping.toLocaleString('ko-KR')}원 · 합계 ${totals.payable.toLocaleString('ko-KR')}원`;
     }
 
     function update(change) {
