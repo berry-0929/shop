@@ -11,6 +11,7 @@ import { loadCart, saveCart } from './storage.js';
 
 const productList = document.querySelector('#products');
 const message = document.querySelector('#message');
+const count = document.querySelector('#count');
 const searchInput = document.querySelector('#search');
 const resetButton = document.querySelector('#reset');
 const cartList = document.querySelector('#cart');
@@ -69,6 +70,7 @@ async function loadProducts() {
     const response = await fetch('./products.json');
     if (!response.ok) {
       message.textContent = `상품 데이터를 불러오지 못했습니다. (HTTP ${response.status})`;
+      count.textContent = '상품 0개';
       productList.replaceChildren();
       return;
     }
@@ -76,6 +78,7 @@ async function loadProducts() {
     const products = await response.json();
     if (!Array.isArray(products)) {
       message.textContent = '상품 데이터 형식이 올바르지 않습니다.';
+      count.textContent = '상품 0개';
       productList.replaceChildren();
       return;
     }
@@ -155,6 +158,7 @@ async function loadProducts() {
           update(() => addItem(state.cart, product.id, 1));
         })
       )));
+      count.textContent = `상품 ${productsToRender.length}개`;
     }
 
     function renderSearchResults() {
@@ -182,7 +186,7 @@ async function loadProducts() {
 
     if (originalProducts.length === 0) {
       message.textContent = restoredCart.warning || '등록된 상품이 없습니다.';
-      productList.replaceChildren();
+      renderProducts(originalProducts);
       return;
     }
 
@@ -191,6 +195,7 @@ async function loadProducts() {
   } catch (error) {
     console.error('상품 목록을 불러오는 중 오류가 발생했습니다.', error);
     message.textContent = '상품 데이터를 불러오지 못했습니다.';
+    count.textContent = '상품 0개';
     productList.replaceChildren();
   }
 }
