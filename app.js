@@ -116,10 +116,7 @@ function createProductCard(product, onAdd, isFavorite, onToggleFavorite) {
   name.className = 'product-name';
   name.textContent = product.name;
 
-  const id = document.createElement('p');
-  id.className = 'product-id';
-  id.textContent = product.id;
-  titleGroup.append(name, id);
+  titleGroup.append(name);
 
   const price = document.createElement('p');
   price.className = 'product-price';
