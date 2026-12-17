@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadCart, saveCart, STORAGE_KEY } from '../storage.js';
+import { loadCart, saveCart, STORAGE_KEY } from '../frontend/storage.js';
 
 const products = [
   { id: 'P01', name: '머그컵', price: 12000 },

@@ -9,7 +9,7 @@ import {
   total,
   summarize,
   shippingFee,
-} from '../cart.js';
+} from '../frontend/cart.js';
 
 const products = [
   { id: 'P01', name: '머그컵', price: 12000 },

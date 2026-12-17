@@ -3,8 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
-    "start": "npx http-server . -p 8080 -c-1",
+    "start": "node backend/server.js",
     "test": "node --test --test-reporter=spec"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.7.6"
   }
 }

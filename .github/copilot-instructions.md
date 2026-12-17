@@ -8,9 +8,9 @@
 - 바람상점 교육용 쇼핑몰. 순수 HTML, CSS, JavaScript(ES 모듈). 빌드 단계 없음.
 
 ## 규칙
-- 가격 계산은 cart.js 의 함수에서만 해. 화면 코드(app.js)에서 직접 계산하지 마.
+- 가격 계산은 frontend/cart.js 의 함수에서만 해. 화면 코드(frontend/app.js)에서 직접 계산하지 마.
 - 화면에 보이는 글자는 textContent 로 넣어. innerHTML 은 쓰지 마.
 - 가격은 원 단위 정수, 수량은 1~99 정수야.
 
 ## 테스트
-- 코드를 바꾼 뒤에는 npm test 를 실행해.
+- 코드를 바꾼 뒤에는 npm.cmd test 를 실행해.

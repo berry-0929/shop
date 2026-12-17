@@ -38,6 +38,28 @@
           </button>
         </form>
         <button
+          id="auth-toggle"
+          class="header-icon-toggle auth-toggle"
+          type="button"
+          aria-label="회원 로그인"
+          aria-haspopup="dialog"
+          aria-controls="auth-dialog"
+        >
+          <svg
+            class="auth-icon"
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="8" r="3.5"></circle>
+            <path d="M5 20a7 7 0 0 1 14 0"></path>
+          </svg>
+        </button>
+        <button
           id="favorites-toggle"
           class="header-icon-toggle"
           type="button"
@@ -88,8 +110,57 @@
         <h2 id="cart-heading">장바구니</h2>
         <ul id="cart" aria-label="장바구니 상품 목록"></ul>
         <p id="summary"></p>
+        <button id="order-open" class="order-open" type="button" hidden>주문하기</button>
       </section>
     </header>
+
+    <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-heading">
+      <div class="auth-dialog-heading">
+        <h2 id="auth-heading">바람상점 계정</h2>
+        <button id="auth-close" class="auth-close" type="button" aria-label="닫기">×</button>
+      </div>
+      <p id="auth-status" class="auth-status" role="status"></p>
+      <div id="auth-form-view">
+        <div class="auth-mode-toggle" role="group" aria-label="계정 메뉴">
+          <button id="auth-login-mode" type="button" aria-pressed="true">로그인</button>
+          <button id="auth-signup-mode" type="button" aria-pressed="false">회원가입</button>
+        </div>
+        <form id="auth-form" class="auth-form">
+          <label class="auth-field" for="auth-email">
+            이메일
+            <input id="auth-email" type="email" autocomplete="email" maxlength="254" required>
+          </label>
+          <label class="auth-field" for="auth-password">
+            비밀번호
+            <input
+              id="auth-password"
+              type="password"
+              autocomplete="current-password"
+              minlength="8"
+              maxlength="128"
+              required
+            >
+            <span class="auth-help">8자 이상 입력해 주세요.</span>
+          </label>
+          <label id="auth-confirm-field" class="auth-field" for="auth-confirm-password" hidden>
+            비밀번호 확인
+            <input
+              id="auth-confirm-password"
+              type="password"
+              autocomplete="new-password"
+              minlength="8"
+              maxlength="128"
+            >
+          </label>
+          <button id="auth-submit" class="auth-submit" type="submit">로그인</button>
+        </form>
+      </div>
+      <section id="auth-session-view" class="auth-session-view" aria-label="로그인 상태" hidden>
+        <p class="account-email-label">로그인한 이메일</p>
+        <strong id="auth-account-email"></strong>
+        <button id="auth-logout" class="auth-submit" type="button">로그아웃</button>
+      </section>
+    </dialog>
 
     <main>
       <section class="hero" id="about">
@@ -149,6 +220,37 @@
           <button class="dialog-submit" type="submit">장바구니에 담기</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="order-dialog" class="quantity-dialog order-dialog" aria-labelledby="order-heading">
+      <h2 id="order-heading">주문 접수</h2>
+      <p class="order-note">주문 내용을 접수합니다. 실제 결제는 진행되지 않습니다.</p>
+      <form id="order-form">
+        <label class="order-field" for="order-recipient-name">
+          받는 분 이름
+          <input id="order-recipient-name" type="text" autocomplete="name" maxlength="80" required>
+        </label>
+        <label class="order-field" for="order-recipient-phone">
+          전화번호
+          <input id="order-recipient-phone" type="tel" autocomplete="tel" maxlength="30" required>
+        </label>
+        <label class="order-field" for="order-recipient-address">
+          주소
+          <textarea
+            id="order-recipient-address"
+            autocomplete="street-address"
+            maxlength="300"
+            rows="3"
+            required
+          ></textarea>
+        </label>
+        <div class="dialog-actions">
+          <button id="order-cancel" class="dialog-cancel" type="button">취소</button>
+          <button id="order-submit" class="dialog-submit" type="submit">주문 접수</button>
+        </div>
+      </form>
+      <p id="order-status" class="order-status" role="status"></p>
+      <button id="order-close" class="dialog-submit" type="button" hidden>닫기</button>
     </dialog>
 
     <footer class="site-footer">

@@ -1,5 +1,6 @@
 import { filterProducts } from './search.js';
 import { toggleFavorite as toggleFavoriteId } from './favorites.js';
+import { initializeAuth } from './auth.js';
 import {
   addItem,
   countProducts,
@@ -23,6 +24,16 @@ const popularPrevious = document.querySelector('#popular-previous');
 const popularNext = document.querySelector('#popular-next');
 const cartList = document.querySelector('#cart');
 const summary = document.querySelector('#summary');
+const orderOpenButton = document.querySelector('#order-open');
+const orderDialog = document.querySelector('#order-dialog');
+const orderForm = document.querySelector('#order-form');
+const orderRecipientName = document.querySelector('#order-recipient-name');
+const orderRecipientPhone = document.querySelector('#order-recipient-phone');
+const orderRecipientAddress = document.querySelector('#order-recipient-address');
+const orderStatus = document.querySelector('#order-status');
+const orderSubmit = document.querySelector('#order-submit');
+const orderCancel = document.querySelector('#order-cancel');
+const orderClose = document.querySelector('#order-close');
 const favoritesList = document.querySelector('#favorites');
 const favoritesEmpty = document.querySelector('#favorites-empty');
 const favoritesPanel = document.querySelector('#favorites-panel');
@@ -41,6 +52,42 @@ const productImages = {
   P02: './images/pouch.png',
   P03: './images/note.png',
 };
+
+async function submitOrderRequest(orderData) {
+  let response;
+  try {
+    response = await fetch('/api/orders', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(orderData),
+    });
+  } catch (error) {
+    throw new Error('주문 서버에 연결할 수 없습니다. 로컬 서버를 확인해 주세요.', { cause: error });
+  }
+
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    throw new Error('서버 응답 형식이 올바르지 않습니다.', { cause: error });
+  }
+
+  if (!response.ok) {
+    throw new Error(result.error || '주문을 접수하지 못했습니다.');
+  }
+
+  if (
+    !result.order
+    || !Number.isSafeInteger(result.order.id)
+    || !Number.isSafeInteger(result.order.total)
+    || result.order.total < 0
+  ) {
+    throw new Error('주문 응답 형식이 올바르지 않습니다.');
+  }
+
+  return result.order;
+}
 
 function updateHeaderPanel(toggle, panel, isOpen, openLabel, closeLabel) {
   panel.hidden = !isOpen;
@@ -89,6 +136,30 @@ cancelAddToCart.addEventListener('click', () => {
 addToCartDialog.addEventListener('close', () => {
   pendingProduct = null;
   addToCartProduct.textContent = '상품 수량을 선택해 주세요.';
+});
+
+orderCancel.addEventListener('click', () => {
+  orderDialog.close();
+});
+
+orderClose.addEventListener('click', () => {
+  orderDialog.close();
+});
+
+orderDialog.addEventListener('close', () => {
+  orderForm.reset();
+  orderForm.hidden = false;
+  orderSubmit.disabled = false;
+  orderCancel.disabled = false;
+  orderClose.hidden = true;
+  orderStatus.textContent = '';
+  delete orderStatus.dataset.state;
+});
+
+orderDialog.addEventListener('cancel', (event) => {
+  if (orderSubmit.disabled) {
+    event.preventDefault();
+  }
 });
 
 function createProductCard(product, onAdd, isFavorite, onToggleFavorite) {
@@ -175,6 +246,7 @@ async function loadProducts() {
       const itemCount = countProducts(state.cart);
       cartBadge.textContent = String(itemCount);
       cartBadge.hidden = itemCount === 0;
+      orderOpenButton.hidden = state.cart.length === 0;
       updateCartToggleLabel();
 
       if (state.cart.length === 0) {
@@ -243,6 +315,67 @@ async function loadProducts() {
       renderCart();
       return true;
     }
+
+    orderOpenButton.addEventListener('click', () => {
+      if (state.cart.length === 0) {
+        return;
+      }
+
+      orderForm.reset();
+      orderStatus.textContent = '';
+      delete orderStatus.dataset.state;
+      orderDialog.showModal();
+      orderRecipientName.focus();
+    });
+
+    orderForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!orderForm.reportValidity()) {
+        return;
+      }
+      if (state.cart.length === 0) {
+        orderStatus.textContent = '주문할 상품을 장바구니에 담아 주세요.';
+        orderStatus.dataset.state = 'error';
+        return;
+      }
+
+      orderSubmit.disabled = true;
+      orderCancel.disabled = true;
+      orderStatus.textContent = '주문을 접수하고 있습니다.';
+      delete orderStatus.dataset.state;
+      try {
+        const order = await submitOrderRequest({
+          recipient: {
+            name: orderRecipientName.value,
+            phone: orderRecipientPhone.value,
+            address: orderRecipientAddress.value,
+          },
+          items: state.cart.map(({ productId, quantity }) => ({ productId, quantity })),
+        });
+
+        state.cart = [];
+        renderCart();
+        let cartClearWarning = '';
+        try {
+          saveCart(localStorage, state.cart);
+        } catch (error) {
+          console.error('주문 후 저장된 장바구니를 비우지 못했습니다.', error);
+          cartClearWarning = ' 장바구니를 브라우저 저장 공간에서 비우지 못했습니다.';
+        }
+
+        orderForm.hidden = true;
+        orderClose.hidden = false;
+        orderStatus.textContent = `주문이 접수되었습니다. 주문 번호 ${order.id}, 합계 ${order.total.toLocaleString('ko-KR')}원입니다. 실제 결제는 진행되지 않았습니다.${cartClearWarning}`;
+      } catch (error) {
+        orderStatus.textContent = error.message;
+        orderStatus.dataset.state = 'error';
+      } finally {
+        if (!orderForm.hidden) {
+          orderSubmit.disabled = false;
+          orderCancel.disabled = false;
+        }
+      }
+    });
 
     function requestAddToCart(product) {
       pendingProduct = product;
@@ -428,4 +561,5 @@ async function loadProducts() {
   }
 }
 
+initializeAuth();
 loadProducts();
