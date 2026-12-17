@@ -4,7 +4,6 @@ import {
   MAX_QTY,
   MIN_QTY,
   removeItem,
-  setQuantity,
   summarize,
 } from './cart.js';
 import { loadCart, saveCart } from './storage.js';
@@ -115,7 +114,10 @@ async function loadProducts() {
         quantityInput.step = '1';
         quantityInput.value = String(cartItem.quantity);
         quantityInput.addEventListener('change', () => {
-          update(() => setQuantity(state.cart, cartItem.productId, Number(quantityInput.value)));
+          update(() => {
+            cartItem.quantity = parseInt(quantityInput.value, 10);
+            return state.cart;
+          });
         });
 
         const removeButton = document.createElement('button');
