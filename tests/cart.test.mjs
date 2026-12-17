@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';  
 import {
   addItem,
+  countProducts,
   setQuantity,
   removeItem,
   total,
@@ -30,6 +31,17 @@ test('잘못된 수량 변경은 기존 장바구니를 바꾸지 않음', () =>
 
 test('삭제하면 빈 장바구니', () => {  
   assert.deepEqual(removeItem([{ productId: 'P01', quantity: 2 }], 'P01'), []);  
+});
+
+test('장바구니 상품 수는 수량과 관계없이 상품 행 수로 계산', () => {
+  assert.equal(countProducts([
+    { productId: 'P01', quantity: 3 },
+  ]), 1);
+  assert.equal(countProducts([
+    { productId: 'P01', quantity: 3 },
+    { productId: 'P03', quantity: 1 },
+  ]), 2);
+  assert.equal(countProducts([]), 0);
 });
 
 test('빈 장바구니의 합계는 0원', () => {

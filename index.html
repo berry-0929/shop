@@ -11,14 +11,84 @@
   <body>
     <header class="site-header">
       <a class="brand" href="#" aria-label="바람상점 홈">
-        <span class="brand-mark" aria-hidden="true">B</span>
+        <img class="brand-mark" src="./images/wind-mark.svg" alt="">
         <span>바람상점</span>
       </a>
       <nav aria-label="주요 메뉴">
         <a href="#products">상품</a>
         <a href="#about">상점 이야기</a>
       </nav>
-      <a class="cart-link" href="#products">둘러보기 <span aria-hidden="true">↗</span></a>
+      <div class="header-actions">
+        <form id="search-form" class="header-search" role="search" aria-label="상품 검색">
+          <input id="search" type="text" autocomplete="off" aria-label="상품명 검색">
+          <button class="header-icon-toggle" type="submit" aria-label="검색">
+            <svg
+              class="search-icon"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="10.8" cy="10.8" r="6.8"></circle>
+              <path d="m16 16 4 4"></path>
+            </svg>
+          </button>
+        </form>
+        <button
+          id="favorites-toggle"
+          class="header-icon-toggle"
+          type="button"
+          aria-label="찜 목록 열기"
+          aria-expanded="false"
+          aria-controls="favorites-panel"
+        >♡</button>
+        <button
+          id="cart-toggle"
+          class="header-icon-toggle"
+          type="button"
+          aria-label="장바구니 열기"
+          aria-expanded="false"
+          aria-controls="cart-panel"
+        >
+          <svg
+            class="cart-bag-icon"
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 8h14l1 13H4L5 8Z"></path>
+            <path d="M9 8V6a3 3 0 0 1 6 0v2"></path>
+          </svg>
+          <span id="cart-badge" class="cart-badge" aria-hidden="true" hidden>0</span>
+        </button>
+      </div>
+      <section
+        id="favorites-panel"
+        class="header-panel favorites-section"
+        aria-labelledby="favorites-heading"
+        hidden
+      >
+        <h2 id="favorites-heading">찜</h2>
+        <p id="favorites-empty" class="favorites-empty">아직 찜한 상품이 없습니다.</p>
+        <ul id="favorites" class="products" aria-label="찜한 상품 목록"></ul>
+      </section>
+      <section
+        id="cart-panel"
+        class="header-panel cart-panel"
+        aria-labelledby="cart-heading"
+        hidden
+      >
+        <h2 id="cart-heading">장바구니</h2>
+        <ul id="cart" aria-label="장바구니 상품 목록"></ul>
+        <p id="summary"></p>
+      </section>
     </header>
 
     <main>
@@ -29,14 +99,20 @@
           <p class="hero-description">매일의 순간에 산뜻한 바람을 더하는<br class="desktop-break"> 다정한 물건들을 모았어요.</p>
           <a class="primary-link" href="#products">상품 구경하기 <span aria-hidden="true">↓</span></a>
         </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="sun"></div>
-          <div class="art-label">A little breeze<br>for your day</div>
-          <div class="hill hill-back"></div>
-          <div class="hill hill-front"></div>
-          <div class="flower flower-one">✳</div>
-          <div class="flower flower-two">✳</div>
-        </div>
+        <section class="hero-popular" aria-labelledby="popular-heading">
+          <div class="popular-header">
+            <div>
+              <p class="popular-kicker">WIND SHOP SELECT</p>
+              <h2 id="popular-heading">인기 상품</h2>
+            </div>
+            <div class="popular-controls">
+              <span id="popular-position" class="popular-position" aria-live="polite"></span>
+              <button id="popular-previous" type="button" aria-label="이전 인기 상품">←</button>
+              <button id="popular-next" type="button" aria-label="다음 인기 상품">→</button>
+            </div>
+          </div>
+          <ul id="popular-products" class="popular-products" aria-label="인기 상품 목록" aria-live="polite" aria-atomic="true"></ul>
+        </section>
         <span class="hero-note">천천히, 오래 쓰는 것들</span>
       </section>
 
@@ -48,21 +124,36 @@
           </div>
           <p class="section-note">바람상점의 마음에 쏙 든<br>세 가지를 소개해요.</p>
         </div>
-        <label for="search">상품명 검색</label>
-        <input id="search" type="search" autocomplete="off">
-        <button id="reset" type="button">검색 초기화</button>
         <p id="message" class="product-message" role="status"></p>
         <p id="count"></p>
         <ul id="products" class="products"></ul>
-        <h2>장바구니</h2>
-        <ul id="cart"></ul>
-        <p id="summary"></p>
       </section>
     </main>
 
+    <dialog id="add-to-cart-dialog" class="quantity-dialog" aria-labelledby="quantity-dialog-heading">
+      <form id="add-to-cart-form">
+        <h2 id="quantity-dialog-heading">수량 선택</h2>
+        <p id="add-to-cart-product">상품 수량을 선택해 주세요.</p>
+        <label for="add-to-cart-quantity">수량 (1~99)</label>
+        <input
+          id="add-to-cart-quantity"
+          type="number"
+          min="1"
+          max="99"
+          step="1"
+          value="1"
+          required
+        >
+        <div class="dialog-actions">
+          <button id="cancel-add-to-cart" class="dialog-cancel" type="button">취소</button>
+          <button class="dialog-submit" type="submit">장바구니에 담기</button>
+        </div>
+      </form>
+    </dialog>
+
     <footer class="site-footer">
       <a class="brand" href="#" aria-label="바람상점 홈">
-        <span class="brand-mark" aria-hidden="true">B</span>
+        <img class="brand-mark" src="./images/wind-mark.svg" alt="">
         <span>바람상점</span>
       </a>
       <p>좋은 물건과 함께, 가벼운 하루 보내세요.</p>

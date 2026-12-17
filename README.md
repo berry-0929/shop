@@ -14,12 +14,14 @@
 | `.github/workflows/ci.yml` | GitHub Actions에서 테스트를 실행하고, `main`에 푸시되면 GitHub Pages에 배포합니다. |
 | `.gitignore` | Git에 올리지 않을 `.env`와 `node_modules/`를 지정합니다. |
 | `app.js` | 상품과 장바구니 화면을 만들고 사용자 입력을 처리합니다. |
-| `cart.js` | 장바구니 수량을 확인하고 상품 합계와 배송비를 계산합니다. |
+| `cart.js` | 장바구니 수량을 확인하고 상품 수, 합계와 배송비를 계산합니다. |
+| `favorites.js` | 찜 목록에 상품을 추가하거나 해제합니다. |
 | `docs/비밀값_점검표.md` | 저장소의 비밀값 점검 결과를 기록합니다. |
 | `docs/장애보고서_v2.md` | v2 수량 입력 장애의 증상, 원인, 조치와 재검증 내용을 기록합니다. |
 | `images/mug.png` | 머그컵 상품 이미지입니다. |
 | `images/note.png` | 노트 상품 이미지입니다. |
 | `images/pouch.png` | 파우치 상품 이미지입니다. |
+| `images/wind-mark.svg` | 상점 이름 앞에 표시하는 바람 로고입니다. |
 | `index.html` | 쇼핑몰 화면의 HTML 구조를 제공합니다. |
 | `package.json` | 로컬 실행과 테스트 명령을 정의합니다. |
 | `products.json` | 상품 이름과 가격 데이터를 담습니다. |
@@ -27,6 +29,7 @@
 | `storage.js` | 브라우저 저장 공간에 장바구니를 저장하고 복원합니다. |
 | `style.css` | 쇼핑몰 화면의 모양을 지정합니다. |
 | `tests/cart.test.mjs` | 장바구니와 가격 계산을 테스트합니다. |
+| `tests/favorites.test.mjs` | 찜 목록 추가와 해제를 테스트합니다. |
 | `tests/search.test.mjs` | 상품 검색을 테스트합니다. |
 | `tests/storage.test.mjs` | 장바구니 저장과 복원을 테스트합니다. |
 

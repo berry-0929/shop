@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <g
+    fill="none"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="8"
+    transform="translate(-22 15) scale(.75)"
+  >
+    <path d="M82 44h54c13 0 21-7 21-17 0-9-7-14-14-10-5 3-5 10 0 13" stroke="#68764e"/>
+    <path d="M43 60h109c14 0 22-8 22-19 0-9-7-14-14-10-5 3-5 10 0 13" stroke="#68764e"/>
+    <path d="M56 77h91c15 0 23 7 23 17 0 9-7 14-14 10-5-3-5-10 0-13" stroke="#1b344a"/>
+  </g>
+</svg>

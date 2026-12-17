@@ -41,6 +41,10 @@ export function removeItem(cart, productId) {
   return cart.filter((item) => item.productId !== productId);
 }
 
+export function countProducts(cart) {
+  return cart.length;
+}
+
 export function toLines(cart, products) {
   return cart.map((item) => {
     const product = products.find((candidate) => candidate.id === item.productId);

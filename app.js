@@ -1,6 +1,8 @@
 import { filterProducts } from './search.js';
+import { toggleFavorite as toggleFavoriteId } from './favorites.js';
 import {
   addItem,
+  countProducts,
   MAX_QTY,
   MIN_QTY,
   removeItem,
@@ -12,19 +14,88 @@ import { loadCart, saveCart } from './storage.js';
 const productList = document.querySelector('#products');
 const message = document.querySelector('#message');
 const count = document.querySelector('#count');
+const searchForm = document.querySelector('#search-form');
 const searchInput = document.querySelector('#search');
-const resetButton = document.querySelector('#reset');
+const popularSection = document.querySelector('.hero-popular');
+const popularProductList = document.querySelector('#popular-products');
+const popularPosition = document.querySelector('#popular-position');
+const popularPrevious = document.querySelector('#popular-previous');
+const popularNext = document.querySelector('#popular-next');
 const cartList = document.querySelector('#cart');
 const summary = document.querySelector('#summary');
+const favoritesList = document.querySelector('#favorites');
+const favoritesEmpty = document.querySelector('#favorites-empty');
+const favoritesPanel = document.querySelector('#favorites-panel');
+const favoritesToggle = document.querySelector('#favorites-toggle');
+const cartPanel = document.querySelector('#cart-panel');
+const cartToggle = document.querySelector('#cart-toggle');
+const cartBadge = document.querySelector('#cart-badge');
+const addToCartDialog = document.querySelector('#add-to-cart-dialog');
+const addToCartForm = document.querySelector('#add-to-cart-form');
+const addToCartProduct = document.querySelector('#add-to-cart-product');
+const addToCartQuantity = document.querySelector('#add-to-cart-quantity');
+const cancelAddToCart = document.querySelector('#cancel-add-to-cart');
+let pendingProduct = null;
 const productImages = {
   P01: './images/mug.png',
   P02: './images/pouch.png',
   P03: './images/note.png',
 };
 
-function createProductCard(product, onAdd) {
+function updateHeaderPanel(toggle, panel, isOpen, openLabel, closeLabel) {
+  panel.hidden = !isOpen;
+  toggle.setAttribute('aria-expanded', String(isOpen));
+  toggle.setAttribute('aria-label', isOpen ? closeLabel : openLabel);
+
+  if (toggle === cartToggle) {
+    updateCartToggleLabel();
+  }
+}
+
+function updateCartToggleLabel() {
+  const isOpen = cartToggle.getAttribute('aria-expanded') === 'true';
+  const itemCount = Number(cartBadge.textContent);
+  const countLabel = itemCount > 0 ? `, 상품 ${itemCount}개` : '';
+  cartToggle.setAttribute(
+    'aria-label',
+    `장바구니 ${isOpen ? '닫기' : '열기'}${countLabel}`,
+  );
+}
+
+favoritesToggle.addEventListener('click', () => {
+  const isOpen = favoritesToggle.getAttribute('aria-expanded') !== 'true';
+  updateHeaderPanel(favoritesToggle, favoritesPanel, isOpen, '찜 목록 열기', '찜 목록 닫기');
+  favoritesToggle.textContent = isOpen ? '♥' : '♡';
+
+  if (isOpen) {
+    updateHeaderPanel(cartToggle, cartPanel, false, '장바구니 열기', '장바구니 닫기');
+  }
+});
+
+cartToggle.addEventListener('click', () => {
+  const isOpen = cartToggle.getAttribute('aria-expanded') !== 'true';
+  updateHeaderPanel(cartToggle, cartPanel, isOpen, '장바구니 열기', '장바구니 닫기');
+
+  if (isOpen) {
+    updateHeaderPanel(favoritesToggle, favoritesPanel, false, '찜 목록 열기', '찜 목록 닫기');
+    favoritesToggle.textContent = '♡';
+  }
+});
+
+cancelAddToCart.addEventListener('click', () => {
+  addToCartDialog.close();
+});
+
+addToCartDialog.addEventListener('close', () => {
+  pendingProduct = null;
+  addToCartProduct.textContent = '상품 수량을 선택해 주세요.';
+});
+
+function createProductCard(product, onAdd, isFavorite, onToggleFavorite) {
   const card = document.createElement('li');
   card.className = 'product-card';
+  card.id = `product-${product.id}`;
+  card.tabIndex = -1;
 
   const artwork = document.createElement('div');
   artwork.className = 'product-art';
@@ -60,6 +131,18 @@ function createProductCard(product, onAdd) {
   addButton.textContent = `${product.name} 담기`;
   addButton.addEventListener('click', onAdd);
 
+  const favoriteButton = document.createElement('button');
+  favoriteButton.className = 'product-favorite-button';
+  favoriteButton.type = 'button';
+  favoriteButton.textContent = isFavorite ? '♥' : '♡';
+  favoriteButton.setAttribute(
+    'aria-label',
+    isFavorite ? `${product.name} 찜 해제` : `${product.name} 찜하기`,
+  );
+  favoriteButton.setAttribute('aria-pressed', String(isFavorite));
+  favoriteButton.addEventListener('click', onToggleFavorite);
+
+  artwork.append(favoriteButton);
   details.append(titleGroup, price, addButton);
   card.append(artwork, details);
   return card;
@@ -86,10 +169,17 @@ async function loadProducts() {
     const originalProducts = products.filter(
       (product) => Number.isInteger(product?.price) && product.price >= 0,
     );
+    const popularProducts = originalProducts.slice(0, 3);
     const restoredCart = loadCart(localStorage, originalProducts);
-    const state = { cart: restoredCart.cart };
+    const state = { cart: restoredCart.cart, favorites: new Set() };
+    let popularIndex = 0;
 
     function renderCart() {
+      const itemCount = countProducts(state.cart);
+      cartBadge.textContent = String(itemCount);
+      cartBadge.hidden = itemCount === 0;
+      updateCartToggleLabel();
+
       if (state.cart.length === 0) {
         cartList.replaceChildren();
         summary.textContent = '장바구니가 비어 있습니다.';
@@ -125,7 +215,11 @@ async function loadProducts() {
           update(() => removeItem(state.cart, cartItem.productId));
         });
 
-        row.append(details, quantityLabel, quantityInput, removeButton);
+        const quantityControl = document.createElement('div');
+        quantityControl.className = 'cart-quantity-control';
+        quantityControl.append(quantityLabel, quantityInput, removeButton);
+
+        row.append(details, quantityControl);
         return row;
       });
 
@@ -134,7 +228,7 @@ async function loadProducts() {
       summary.textContent = `소계 ${totals.subtotal.toLocaleString('ko-KR')}원 · 배송비 ${totals.shipping.toLocaleString('ko-KR')}원 · 합계 ${totals.payable.toLocaleString('ko-KR')}원`;
     }
 
-    function update(change) {
+    function update(change, successMessage = '') {
       try {
         state.cart = change();
         saveCart(localStorage, state.cart);
@@ -145,20 +239,142 @@ async function loadProducts() {
 
         message.textContent = `${error.message} (1~99 사이의 정수만 입력할 수 있습니다)`;
         renderCart();
+        return false;
+      }
+
+      message.textContent = successMessage;
+      renderCart();
+      return true;
+    }
+
+    function requestAddToCart(product) {
+      pendingProduct = product;
+      addToCartProduct.textContent = `${product.name}의 수량을 선택해 주세요.`;
+      addToCartQuantity.value = '1';
+      addToCartDialog.showModal();
+      addToCartQuantity.focus();
+    }
+
+    addToCartForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (!addToCartForm.reportValidity()) {
         return;
       }
 
-      message.textContent = '';
-      renderCart();
-    }
+      if (!pendingProduct) {
+        message.textContent = '장바구니에 담을 상품을 선택하지 못했습니다.';
+        return;
+      }
+
+      const product = pendingProduct;
+      const quantity = Number(addToCartQuantity.value);
+      const wasAdded = update(
+        () => addItem(state.cart, product.id, quantity),
+        `${product.name} ${quantity}개를 장바구니에 담았습니다.`,
+      );
+
+      if (!wasAdded) {
+        return;
+      }
+
+      addToCartDialog.close();
+      updateHeaderPanel(cartToggle, cartPanel, true, '장바구니 열기', '장바구니 닫기');
+      updateHeaderPanel(favoritesToggle, favoritesPanel, false, '찜 목록 열기', '찜 목록 닫기');
+      favoritesToggle.textContent = '♡';
+    });
 
     function renderProducts(productsToRender) {
       productList.replaceChildren(...productsToRender.map((product) => (
         createProductCard(product, () => {
-          update(() => addItem(state.cart, product.id, 1));
-        })
+          requestAddToCart(product);
+        }, state.favorites.has(product.id), () => toggleFavorite(product.id))
       )));
       count.textContent = `상품 ${productsToRender.length}개`;
+    }
+
+    function renderPopularProducts() {
+      const product = popularProducts[popularIndex];
+      if (!product) {
+        popularProductList.replaceChildren();
+        popularPosition.textContent = '상품 없음';
+        popularPrevious.disabled = true;
+        popularNext.disabled = true;
+        return;
+      }
+
+      const card = document.createElement('li');
+      card.className = 'popular-card';
+      const link = document.createElement('a');
+      link.className = 'popular-card-link';
+      link.href = `#product-${product.id}`;
+      link.addEventListener('click', () => {
+        if (searchInput.value.trim()) {
+          searchInput.value = '';
+          message.textContent = '';
+          renderProducts(originalProducts);
+        }
+      });
+
+      if (productImages[product.id]) {
+        const image = document.createElement('img');
+        image.src = productImages[product.id];
+        image.alt = `${product.name} 상품 사진`;
+        link.append(image);
+      }
+
+      const details = document.createElement('div');
+      details.className = 'popular-details';
+
+      const name = document.createElement('h3');
+      name.textContent = product.name;
+
+      const price = document.createElement('p');
+      price.textContent = `${product.price.toLocaleString('ko-KR')}원`;
+
+      details.append(name, price);
+      link.append(details);
+      card.append(link);
+      popularProductList.replaceChildren(card);
+      popularPosition.textContent = `${String(popularIndex + 1).padStart(2, '0')} / ${String(popularProducts.length).padStart(2, '0')}`;
+      popularPrevious.disabled = popularProducts.length < 2;
+      popularNext.disabled = popularProducts.length < 2;
+    }
+
+    function showPopularProduct(index) {
+      if (popularProducts.length < 2) {
+        return;
+      }
+
+      popularIndex = (index + popularProducts.length) % popularProducts.length;
+      renderPopularProducts();
+    }
+
+    popularPrevious.addEventListener('click', () => {
+      showPopularProduct(popularIndex - 1);
+    });
+
+    popularNext.addEventListener('click', () => {
+      showPopularProduct(popularIndex + 1);
+    });
+
+    function renderFavorites() {
+      const favoriteProducts = originalProducts.filter(
+        (product) => state.favorites.has(product.id),
+      );
+      favoritesEmpty.textContent = favoriteProducts.length === 0
+        ? '아직 찜한 상품이 없습니다.'
+        : '';
+      favoritesList.replaceChildren(...favoriteProducts.map((product) => (
+        createProductCard(product, () => {
+          requestAddToCart(product);
+        }, true, () => toggleFavorite(product.id))
+      )));
+    }
+
+    function toggleFavorite(productId) {
+      state.favorites = toggleFavoriteId(state.favorites, productId);
+      renderFavorites();
+      renderProducts(filterProducts(originalProducts, searchInput.value));
     }
 
     function renderSearchResults() {
@@ -176,13 +392,28 @@ async function loadProducts() {
     }
 
     searchInput.addEventListener('input', renderSearchResults);
-    resetButton.addEventListener('click', () => {
-      searchInput.value = '';
-      message.textContent = '';
-      renderProducts(originalProducts);
+    searchForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      renderSearchResults();
     });
 
     renderCart();
+    renderPopularProducts();
+    if (
+      popularProducts.length > 1
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      window.setInterval(() => {
+        if (
+          !document.hidden
+          && !popularSection.matches(':hover')
+          && !popularSection.contains(document.activeElement)
+        ) {
+          showPopularProduct(popularIndex + 1);
+        }
+      }, 2000);
+    }
+    renderFavorites();
 
     if (originalProducts.length === 0) {
       message.textContent = restoredCart.warning || '등록된 상품이 없습니다.';
